@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search for Planet X - Starboard</title>
+    <style>
+        /* 2010s Space Theme */
+        body {
+            background-color: #030a16;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 4px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px);
+            background-size: 550px 550px, 350px 350px;
+            color: #E0F7FA;
+            font-family: 'Trebuchet MS', Arial, sans-serif;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        h1 { color: #81D4FA; text-shadow: 0 0 10px #4FC3F7; margin-bottom: 5px; }
+        .time-display { font-size: 24px; color: #69F0AE; text-shadow: 0 0 10px #69F0AE; margin-bottom: 20px; }
+
+        .board-wrapper { position: relative; width: 500px; height: 500px; margin-bottom: 30px; }
+        svg { width: 100%; height: 100%; filter: drop-shadow(0 0 15px rgba(79, 195, 247, 0.4)); }
+
+        .sector-path { fill: rgba(13, 71, 161, 0.5); stroke: #4FC3F7; stroke-width: 1.5; transition: fill 0.3s; }
+        .sector-path.visible { fill: rgba(21, 101, 192, 0.8); }
+        .sector-text { fill: #B3E5FC; font-size: 14px; font-weight: bold; text-anchor: middle; dominant-baseline: middle; user-select: none; }
+
+        /* Guess Icons */
+        .guess-icon { cursor: pointer; fill: none; stroke: white; stroke-width: 2; transition: stroke 0.2s; }
+        .hit-area { fill: transparent; cursor: pointer; }
+        .guess-icon:hover { stroke: #69F0AE; filter: drop-shadow(0 0 5px #69F0AE); }
+        .guess-text { fill: white; font-size: 20px; font-weight: bold; text-anchor: middle; dominant-baseline: middle; cursor: pointer; }
+
+        /* Controls Panel */
+        .controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; width: 850px; align-items: stretch; }
+        
+        button {
+            background: linear-gradient(to bottom, #29B6F6, #0277BD);
+            border: 1px solid #01579B; border-radius: 8px;
+            color: white; padding: 10px 20px; font-size: 14px; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+        button:hover { background: linear-gradient(to bottom, #4FC3F7, #0288D1); }
+        .btn-special { background: linear-gradient(to bottom, #AB47BC, #6A1B9A); border-color: #4A148C; }
+        .btn-special:hover { background: linear-gradient(to bottom, #CE93D8, #8E24AA); }
+        .btn-danger { background: linear-gradient(to bottom, #EF5350, #C62828); border-color: #B71C1C; }
+        .btn-danger:hover { background: linear-gradient(to bottom, #E57373, #D32F2F); }
+
+        .panel {
+            background: rgba(10, 25, 47, 0.8); border: 1px solid #4FC3F7;
+            padding: 15px; border-radius: 8px; flex: 1; min-width: 250px;
+        }
+        .panel h3 { margin-top: 0; color: #81D4FA; font-size: 16px; border-bottom: 1px solid #4FC3F7; padding-bottom: 5px; }
+        .cost-text { display: block; font-size: 12px; color: #FF8A65; margin-bottom: 10px; }
+        
+        .properties-list { font-size: 13px; color: #B3E5FC; padding-left: 20px; margin: 0; line-height: 1.5; }
+        .properties-list strong { color: #81D4FA; }
+
+        select { background: #030a16; color: white; border: 1px solid #4FC3F7; padding: 5px; border-radius: 4px; margin-bottom: 10px;}
+        #log { margin-top: 20px; width: 850px; height: 100px; overflow-y: auto; background: black; border: 1px solid #4FC3F7; padding: 10px; font-family: monospace; color: #B3E5FC; }
+
+        /* Legend Panel */
+        .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .legend-svg { width: 24px; height: 24px; fill: none; stroke: white; stroke-width: 2; overflow: visible; }
+
+        /* Context Menu for Guessing */
+        #icon-menu {
+            display: none; position: absolute; background: rgba(5, 9, 20, 0.95);
+            border: 1px solid #69F0AE; box-shadow: 0 0 15px rgba(105, 240, 174, 0.4);
+            border-radius: 5px; padding: 5px; z-index: 100;
+        }
+        .menu-item {
+            display: flex; align-items: center; gap: 10px; padding: 8px 15px;
+            color: #E0F7FA; cursor: pointer; border-bottom: 1px solid rgba(79, 195, 247, 0.2);
+            font-size: 14px; transition: background 0.2s;
+        }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item:hover { background: rgba(79, 195, 247, 0.3); color: white; }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: rgba(10, 25, 47, 0.95); border: 2px solid #AB47BC;
+            box-shadow: 0 0 25px rgba(171, 71, 188, 0.5); border-radius: 10px;
+            padding: 30px; width: 350px; display: flex; flex-direction: column; gap: 15px;
+        }
+        .modal-content h2 { color: #CE93D8; text-align: center; margin-top: 0; }
+        .modal-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>Starboard</h1>
+    <div class="time-display">Time elapsed: <span id="time-val">0</span></div>
+
+    <div class="board-wrapper">
+        <svg id="board-svg" viewBox="0 0 500 500">
+            <g id="sectors"></g>
+            <g id="boundaries"></g>
+            <g id="player"></g>
+            <g id="labels"></g>
+            <g id="guesses"></g>
+            <g id="endgame-markers"></g>
+        </svg>
+    </div>
+
+    <div id="icon-menu"></div>
+
+    <div class="controls">
+        <div class="panel">
+            <h3>Actions</h3>
+            <strong>Survey</strong> <span class="cost-text">Cost: 3 Time (>3 span) | 4 Time (≤3 span)</span>
+            Start <select id="s-start"></select> End <select id="s-end"></select><br>
+            Obj <select id="s-obj">
+                <option value="Asteroid">Asteroid</option>
+                <option value="Comet">Comet</option>
+                <option value="Gas Cloud">Gas Cloud</option>
+                <option value="Dwarf">Dwarf</option>
+                <option value="Void">Void</option>
+            </select>
+            <button onclick="doSurvey()" style="width:100%; margin-bottom: 15px;">Scan</button>
+
+            <strong>Target</strong> <span class="cost-text">Cost: 4 Time</span>
+            Sector <select id="t-sec"></select>
+            <button onclick="doTarget()" style="width:100%; margin-bottom: 20px;">Target</button>
+
+            <button class="btn-special" onclick="openGuessModal()" style="width:100%;">Guess Planet X (Cost: 5)</button>
+        </div>
+
+        <div class="panel">
+            <h3>Object Properties</h3>
+            <ul class="properties-list">
+                <li><strong>Asteroids:</strong> Are next to another asteroid.</li>
+                <li><strong>Comets:</strong> Exist only in prime sectors (2, 3, 5, 7, 11).</li>
+                <li><strong>Gas Clouds:</strong> Are next to at least 1 void.</li>
+                <li><strong>Dwarf Planet:</strong> Is not next to Planet X.</li>
+            </ul>
+            <br>
+            <button class="btn-danger" onclick="endGame()" style="width:100%; margin-top: auto;">Reveal / End Game</button>
+        </div>
+
+        <div class="panel">
+            <h3>Legend</h3>
+            <div class="legend-grid" id="legend-container">
+                </div>
+        </div>
+    </div>
+
+    <div id="log">> Sensors online. Awaiting commands...<br></div>
+
+    <div id="guess-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Locate Planet X</h2>
+            
+            <label style="color:white;">Planet X is in Sector:</label>
+            <select id="modal-px-sec" onchange="updateModalLabels()"></select>
+            
+            <label id="label-left-sec" style="color:white;">Counter-Clockwise Adjacent:</label>
+            <select id="modal-left-obj">
+                <option value="Asteroid">Asteroid</option>
+                <option value="Comet">Comet</option>
+                <option value="Gas Cloud">Gas Cloud</option>
+                <option value="Dwarf">Dwarf</option>
+                <option value="Void">Void</option>
+            </select>
+
+            <label id="label-right-sec" style="color:white;">Clockwise Adjacent:</label>
+            <select id="modal-right-obj">
+                <option value="Asteroid">Asteroid</option>
+                <option value="Comet">Comet</option>
+                <option value="Gas Cloud">Gas Cloud</option>
+                <option value="Dwarf">Dwarf</option>
+                <option value="Void">Void</option>
+            </select>
+            
+            <div class="modal-actions">
+                <button onclick="closeModal()">Cancel</button>
+                <button class="btn-special" onclick="submitPlanetXGuess()">Confirm Guess</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CX = 250, CY = 250, RADIUS = 230;
+        let gameState = { time: 0, current_sector: 1, visible_sectors: [] };
+        
+        const OBJ_TYPES = ['?', 'Asteroid', 'Dwarf', 'Comet', 'Gas Cloud', 'Void', 'Planet X'];
+        let playerGuesses = new Array(12).fill('?');
+        let activeSectorForMenu = null;
+
+        const ICONS = {
+            '?': `<text class="guess-text" fill="white" y="2">?</text>`,
+            'Asteroid': `<path d="M-8,-5 Q-2,-10 6,-6 Q12,-2 8,6 Q2,12 -5,8 Q-12,4 -8,-5" />`,
+            'Dwarf': `<circle cx="0" cy="0" r="8"/><line x1="-7" y1="-3" x2="7" y2="-3"/><line x1="-8" y1="2" x2="8" y2="2"/>`,
+            'Comet': `<circle cx="-4" cy="4" r="4"/><path d="M-2,2 L10,-10 L-2,-2 Z" fill="white"/>`,
+            'Gas Cloud': `<path d="M-5,2 A4,4 0 0,1 -1,-4 A5,5 0 0,1 6,-2 A4,4 0 0,1 4,5 A6,6 0 0,1 -5,2 Z"/>`,
+            'Void': `<rect x="-6" y="-6" width="12" height="12" stroke-dasharray="3,2"/>`,
+            'Planet X': `<text class="guess-text" fill="red" y="2">X</text>`
+        };
+
+        // Initialize Legend and Context Menu HTML
+        function buildStaticUI() {
+            const legendContainer = document.getElementById('legend-container');
+            const iconMenu = document.getElementById('icon-menu');
+            
+            OBJ_TYPES.forEach(obj => {
+                // Build Legend
+                legendContainer.innerHTML += `
+                    <div class="legend-item">
+                        <svg class="legend-svg" viewBox="-15 -15 30 30">${ICONS[obj]}</svg>
+                        <span>${obj}</span>
+                    </div>`;
+                
+                // Build Menu Items
+                iconMenu.innerHTML += `
+                    <div class="menu-item" onclick="selectIcon('${obj}')">
+                        <svg class="legend-svg" viewBox="-15 -15 30 30">${ICONS[obj]}</svg>
+                        <span>${obj}</span>
+                    </div>`;
+            });
+        }
+
+        function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+
+        function drawBoard() {
+            const sectorsG = document.getElementById('sectors');
+            const labelsG = document.getElementById('labels');
+            const guessesG = document.getElementById('guesses');
+            
+            sectorsG.innerHTML = ''; labelsG.innerHTML = ''; guessesG.innerHTML = '';
+
+            for(let i=0; i<12; i++) {
+                const sectorNum = i + 1;
+                const startAngle = (i * 30) - 15;
+                const endAngle = (i * 30) + 15;
+                const midAngle = i * 30;
+
+                // Sector Wedge
+                const p1 = polarToCartesian(CX, CY, RADIUS, startAngle);
+                const p2 = polarToCartesian(CX, CY, RADIUS, endAngle);
+                const d = ["M", CX, CY, "L", p1.x, p1.y, "A", RADIUS, RADIUS, 0, 0, 1, p2.x, p2.y, "Z"].join(" ");
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", d);
+                path.setAttribute("class", `sector-path ${gameState.visible_sectors.includes(sectorNum) ? 'visible' : ''}`);
+                sectorsG.appendChild(path);
+
+                // Sector Number
+                const labelPos = polarToCartesian(CX, CY, RADIUS - 25, midAngle);
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", labelPos.x); text.setAttribute("y", labelPos.y);
+                text.setAttribute("class", "sector-text");
+                text.setAttribute("transform", `rotate(${midAngle}, ${labelPos.x}, ${labelPos.y})`);
+                text.textContent = sectorNum;
+                labelsG.appendChild(text);
+
+                // Guess Icon (Click opens menu)
+                const iconPos = polarToCartesian(CX, CY, RADIUS * 0.45, midAngle);
+                const iconGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                iconGroup.setAttribute("transform", `translate(${iconPos.x}, ${iconPos.y})`);
+                iconGroup.setAttribute("class", "guess-icon");
+                iconGroup.innerHTML = `<circle r="18" class="hit-area"/> ${ICONS[playerGuesses[i]]}`;
+                
+                iconGroup.onclick = (e) => openContextMenu(e, i);
+                guessesG.appendChild(iconGroup);
+            }
+        }
+
+        // --- Context Menu Logic ---
+        function openContextMenu(event, sectorIndex) {
+            activeSectorForMenu = sectorIndex;
+            const menu = document.getElementById('icon-menu');
+            menu.style.display = 'block';
+            menu.style.left = event.pageX + 'px';
+            menu.style.top = event.pageY + 'px';
+        }
+
+        function selectIcon(objName) {
+            if (activeSectorForMenu !== null) {
+                playerGuesses[activeSectorForMenu] = objName;
+                drawBoard();
+            }
+            document.getElementById('icon-menu').style.display = 'none';
+        }
+
+        // Close menu if clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.guess-icon') && !e.target.closest('#icon-menu')) {
+                document.getElementById('icon-menu').style.display = 'none';
+            }
+        });
+
+        // --- View & Player Logic ---
+        function drawPlayerAndView() {
+            const playerG = document.getElementById('player');
+            const boundsG = document.getElementById('boundaries');
+            playerG.innerHTML = ''; boundsG.innerHTML = '';
+
+            if(!gameState.visible_sectors.length) return;
+
+            const current = gameState.current_sector;
+            const endView = gameState.visible_sectors[gameState.visible_sectors.length - 1];
+
+            // Green Spaceship
+            const midAngle = (current - 1) * 30;
+            const shipPos = polarToCartesian(CX, CY, RADIUS * 0.7, midAngle);
+            const ship = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            ship.setAttribute("transform", `translate(${shipPos.x}, ${shipPos.y}) rotate(${midAngle})`);
+            ship.innerHTML = `
+                <path d="M0,-18 L10,6 L4,6 L0,12 L-4,6 L-10,6 Z" fill="#00E676" stroke="white" stroke-width="1.5"/>
+                <polygon points="-3,2 3,2 0,-6" fill="#1B5E20"/>
+            `;
+            playerG.appendChild(ship);
+
+            // Red Boundaries
+            const startEdgeAngle = ((current - 1) * 30) - 15;
+            const endEdgeAngle = ((endView - 1) * 30) + 15;
+
+            [startEdgeAngle, endEdgeAngle].forEach(angle => {
+                const edgePos = polarToCartesian(CX, CY, RADIUS + 10, angle);
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", CX); line.setAttribute("y1", CY);
+                line.setAttribute("x2", edgePos.x); line.setAttribute("y2", edgePos.y);
+                line.setAttribute("stroke", "red"); line.setAttribute("stroke-width", "3");
+                boundsG.appendChild(line);
+
+                const tip = polarToCartesian(CX, CY, RADIUS + 20, angle);
+                const head = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+                head.setAttribute("points", "-6,-6 6,-6 0,8");
+                head.setAttribute("fill", "red");
+                head.setAttribute("transform", `translate(${tip.x}, ${tip.y}) rotate(${angle})`);
+                boundsG.appendChild(head);
+            });
+        }
+
+        function updateUI() {
+            document.getElementById('time-val').innerText = gameState.time;
+            
+            const dropdowns = ['s-start', 's-end', 't-sec'];
+            dropdowns.forEach(id => {
+                const select = document.getElementById(id);
+                const currentVal = select.value;
+                select.innerHTML = '';
+                gameState.visible_sectors.forEach(sec => {
+                    const opt = document.createElement('option');
+                    opt.value = sec; opt.innerText = sec;
+                    select.appendChild(opt);
+                });
+                if(gameState.visible_sectors.includes(parseInt(currentVal))) select.value = currentVal;
+            });
+
+            drawBoard();
+            drawPlayerAndView();
+        }
+
+        async function fetchState() {
+            const res = await fetch('/api/state');
+            gameState = await res.json();
+            updateUI();
+        }
+
+        function logMsg(msg) {
+            const l = document.getElementById('log');
+            l.innerHTML += msg + "<br>";
+            l.scrollTop = l.scrollHeight;
+        }
+
+        // --- API Actions ---
+        async function doSurvey() {
+            const payload = {
+                start: parseInt(document.getElementById('s-start').value),
+                end: parseInt(document.getElementById('s-end').value),
+                target_obj: document.getElementById('s-obj').value
+            };
+            const res = await fetch('/api/survey', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if(data.error) logMsg(`<span style="color:red">> Error: ${data.error}</span>`);
+            else {
+                logMsg(`> Survey ${payload.start}-${payload.end} for ${payload.target_obj}: <b>Found ${data.result}</b>`);
+                fetchState();
+            }
+        }
+
+        async function doTarget() {
+            const sec = parseInt(document.getElementById('t-sec').value);
+            const res = await fetch('/api/target', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sector: sec}) });
+            const data = await res.json();
+            if(data.error) logMsg(`<span style="color:red">> Error: ${data.error}</span>`);
+            else {
+                logMsg(`> Target Sector ${sec}: <b>Found ${data.result}</b>`);
+                fetchState();
+            }
+        }
+
+        // --- Modal Logic ---
+        function openGuessModal() {
+            const secSelect = document.getElementById('modal-px-sec');
+            secSelect.innerHTML = '';
+            for(let i=1; i<=12; i++) {
+                secSelect.innerHTML += `<option value="${i}">Sector ${i}</option>`;
+            }
+            document.getElementById('guess-modal').style.display = 'flex';
+            updateModalLabels();
+        }
+
+        function closeModal() { document.getElementById('guess-modal').style.display = 'none'; }
+
+        function updateModalLabels() {
+            const sec = parseInt(document.getElementById('modal-px-sec').value);
+            const left = sec === 1 ? 12 : sec - 1;
+            const right = sec === 12 ? 1 : sec + 1;
+            document.getElementById('label-left-sec').innerText = `Counter-Clockwise Adjacent (Sector ${left}):`;
+            document.getElementById('label-right-sec').innerText = `Clockwise Adjacent (Sector ${right}):`;
+        }
+
+        async function submitPlanetXGuess() {
+            const payload = {
+                sector: parseInt(document.getElementById('modal-px-sec').value),
+                left_obj: document.getElementById('modal-left-obj').value,
+                right_obj: document.getElementById('modal-right-obj').value
+            };
+            
+            const res = await fetch('/api/guess_x', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const data = await res.json();
+            closeModal();
+            
+            if(data.success) {
+                alert("VICTORY! You correctly deduced Planet X and its surroundings!");
+                logMsg(`<span style="color:#69F0AE">> VICTORY: Planet X deduced correctly in Sector ${payload.sector}.</span>`);
+                endGame();
+            } else {
+                alert("FAILURE! Incorrect deduction. 5 Time penalty applied.");
+                logMsg(`<span style="color:#FF1744">> FAILED DEDUCTION: 5 Time Penalty. Planet X is not in Sector ${payload.sector} with those neighbors.</span>`);
+            }
+            fetchState();
+        }
+
+        // --- ENDGAME REVEAL LOGIC ---
+        async function endGame() {
+            const res = await fetch('/api/truth');
+            const data = await res.json();
+            const truth = data.truth;
+            
+            const markersG = document.getElementById('endgame-markers');
+            markersG.innerHTML = '';
+
+            for(let i=0; i<12; i++) {
+                const midAngle = i * 30;
+                
+                // 1. Evaluate Player's Guesses (Draw Red/Green Borders)
+                const guessPos = polarToCartesian(CX, CY, RADIUS * 0.45, midAngle);
+                const isCorrect = (playerGuesses[i] === truth[i] || playerGuesses[i] === '?'); 
+                
+                if(playerGuesses[i] !== '?') {
+                    const shape = document.createElementNS("http://www.w3.org/2000/svg", isCorrect ? "circle" : "rect");
+                    if (isCorrect) {
+                        shape.setAttribute("cx", guessPos.x); shape.setAttribute("cy", guessPos.y);
+                        shape.setAttribute("r", "20");
+                        shape.setAttribute("stroke", "#00E676"); shape.setAttribute("fill", "none");
+                    } else {
+                        shape.setAttribute("x", guessPos.x - 18); shape.setAttribute("y", guessPos.y - 18);
+                        shape.setAttribute("width", "36"); shape.setAttribute("height", "36");
+                        shape.setAttribute("stroke", "#FF1744"); shape.setAttribute("fill", "none");
+                    }
+                    shape.setAttribute("stroke-width", "3");
+                    markersG.appendChild(shape);
+                }
+
+                // 2. Reveal the True Board Configuration near the circumference
+                const truePos = polarToCartesian(CX, CY, RADIUS * 0.85, midAngle);
+                const trueIcon = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                // Scale slightly so it fits neatly near the edge
+                trueIcon.setAttribute("transform", `translate(${truePos.x}, ${truePos.y}) scale(0.9)`);
+                trueIcon.setAttribute("class", "guess-icon");
+                trueIcon.setAttribute("stroke", "#00BCD4"); // Cyan styling to distinguish truth
+                trueIcon.innerHTML = ICONS[truth[i]];
+                
+                markersG.appendChild(trueIcon);
+            }
+            logMsg("> <b>Game Ended. True board revealed on the outer rim.</b>");
+        }
+
+        buildStaticUI();
+        fetchState();
+    </script>
+</body>
+</html>

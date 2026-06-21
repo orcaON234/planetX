@@ -1,0 +1,13 @@
+# --- Web API Backend ---
+fastapi==0.104.1      # High-performance API framework
+uvicorn==0.24.0.post1 # ASGI server to run FastAPI
+flask==3.0.0          # Included if you prefer to stick to Flask
+
+# --- Reinforcement Learning & Math ---
+numpy==1.26.2         # Core matrix operations
+gymnasium==0.29.1     # Standard API for reinforcement learning environments
+torch==2.1.1          # PyTorch (Backend for RL algorithms)
+stable-baselines3==2.2.1 # PPO, LSTM, and other RL agents
+
+# --- Utilities ---
+pydantic==2.5.2       # Data validation (used heavily by FastAPI)

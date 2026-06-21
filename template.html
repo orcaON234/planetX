@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search for Planet X - Main Menu</title>
+    <style>
+        /* 2010s Space Theme CSS */
+        body {
+            background-color: #050914;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 4px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 4px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            color: #E0F7FA;
+            font-family: 'Trebuchet MS', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Home Screen Layout */
+        #home-screen {
+            background: rgba(10, 25, 47, 0.85);
+            border: 2px solid #4FC3F7;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(79, 195, 247, 0.5), inset 0 0 15px rgba(79, 195, 247, 0.2);
+            width: 600px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        #home-screen h1 {
+            color: #B3E5FC;
+            text-shadow: 0 0 10px #4FC3F7;
+            margin-bottom: 40px;
+        }
+
+        .rules-container {
+            text-align: left;
+            margin: 0 auto 40px auto;
+            width: 85%;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #29B6F6;
+        }
+
+        .rules-container h3 {
+            margin-top: 0;
+            color: #81D4FA;
+        }
+
+        .rules-container ul {
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+
+        /* 2010s Web 2.0 Style Button */
+        button {
+            background: linear-gradient(to bottom, #29B6F6, #0277BD);
+            border: 1px solid #01579B;
+            border-radius: 20px;
+            color: white;
+            padding: 12px 40px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: linear-gradient(to bottom, #4FC3F7, #0288D1);
+            box-shadow: 0 0 15px #4FC3F7, inset 0 1px 0 rgba(255,255,255,0.5);
+        }
+
+        button:active {
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+            transform: translateY(2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="home-screen">
+        <h1>To search for planet X</h1>
+        
+        <div class="rules-container">
+            <h3>Rules:</h3>
+            <ul>
+                <li>The goal is to find Planet X in the least amount of time.</li>
+                <li>There are 12 sectors containing: 2 Comets, 4 Asteroids, 1 Dwarf Planet, 2 Gas Clouds, 2 Voids, and 1 Planet X.</li>
+                <li><strong>Actions:</strong> Survey a range of sectors or Target a specific sector.</li>
+                <li><strong>Time:</strong> Actions cost time. Time dictates your visible window (Current Sector + 6). After each action, current sector moves forward by step = time of the action. It returns to sector 1 after a lap.</li>
+            </ul>
+        </div>
+
+        <button onclick="startGame()">Start game</button>
+    </div>
+
+    <script>
+        async function startGame() {
+            try {
+                // 1. Tell the Python backend to reset the engine state
+                await fetch('/api/start', { method: 'POST' });
+                
+                // 2. Tell the browser to load the new board page
+                window.location.href = "/board"; 
+            } catch (error) {
+                console.error("Failed to connect to the backend:", error);
+                alert("Could not start the game. Ensure the Python FastAPI server is running.");
+            }
+        }
+    </script>
+</body>
+</html>
